@@ -1,0 +1,83 @@
+// Машины сэлбэг, тюнинг дэлгүүр — ERD
+// dbdiagram.io дээр буулгаад Export → PNG хийж PPT-дээ оруулна.
+
+Table profiles {
+  id uuid [pk, note: 'auth.users.id']
+  full_name text
+  phone text
+  role user_role [note: 'user | admin']
+  created_at timestamptz
+}
+
+Table categories {
+  id smallint [pk]
+  name text [unique, note: 'Дрифт ба стрийт / Оффроуд']
+  slug text [unique]
+  description text
+}
+
+Table part_types {
+  id smallint [pk]
+  name text [unique, note: 'Тоормос, Турбо, Түдгэлзүүр ...']
+  slug text [unique]
+}
+
+Table car_models {
+  id int [pk]
+  make text
+  model text
+  year_from smallint
+  year_to smallint
+}
+
+Table products {
+  id uuid [pk]
+  name text
+  brand text
+  description text
+  price numeric
+  stock int
+  image_url text
+  category_id smallint [ref: > categories.id]
+  part_type_id smallint [ref: > part_types.id]
+  is_active boolean
+  created_at timestamptz
+}
+
+Table product_compatibility {
+  product_id uuid [pk, ref: > products.id]
+  car_model_id int [pk, ref: > car_models.id]
+  Note: 'Бүтээгдэхүүн ↔ Машины загвар (N:M)'
+}
+
+Table orders {
+  id uuid [pk]
+  user_id uuid [ref: > profiles.id]
+  status order_status [note: 'pending | paid | shipped | delivered | cancelled']
+  total numeric
+  shipping_address text
+  phone text
+  estimated_delivery_from date
+  estimated_delivery_to date
+  created_at timestamptz
+}
+
+Table order_items {
+  id uuid [pk]
+  order_id uuid [ref: > orders.id]
+  product_id uuid [ref: > products.id]
+  quantity int
+  unit_price numeric
+  Note: 'Захиалга ↔ Бүтээгдэхүүн (N:M)'
+}
+
+Table payments {
+  id uuid [pk]
+  order_id uuid [ref: > orders.id]
+  provider text
+  invoice_id text [unique]
+  amount numeric
+  status payment_status [note: 'pending | paid | failed']
+  paid_at timestamptz
+  created_at timestamptz
+}
