@@ -24,7 +24,7 @@ TORQUE нь хоёр ангиллаар (**Дрифт ба стрийт**, **О�
 
 - **Frontend:** React 19 + Vite, React Router, Tailwind CSS 4
 - **Backend:** Supabase (Auth, PostgreSQL, Storage, RLS)
-- **Төлбөр:** QPay sandbox + Supabase Edge Function webhook (Хамгаалалт-2)
+- **Төлбөр:** QPay (Botxon gateway) + Supabase Edge Function webhook
 - **Байршуулалт:** Vercel + өөрийн домэйн (Хамгаалалт-2)
 
 ## Суулгах заавар
@@ -84,3 +84,22 @@ ERD-г `supabase/erd.dbml` файлыг [dbdiagram.io](https://dbdiagram.io)-д 
 - Захиалгыг `create_order()` функцээр үүсгэнэ — үнийг өгөгдлийн сангаас авдаг тул frontend-ээс үнэ өөрчлөх боломжгүй.
 - Хэрэглэгч `role` баганаа өөрчилж өөрийгөө админ болгож чадахгүй (column-level grant).
 - Зураг: зөвхөн админ оруулна, JPG/PNG/WEBP, 2MB хүртэл.
+
+## QPay төлбөр (Botxon gateway)
+
+Код: `supabase/functions/qpay/` (Edge Function), `src/components/QPayPayment.jsx` (захиалгын хуудас).
+
+1. Хуучин өгөгдлийн сантай бол **SQL Editor** дээр `supabase/qpay.sql`-ийг ажиллуулна.
+2. `supabase/functions/.env` файлд Botxon-оос авсан `gw_live_…` ба `whsec_…` түлхүүрээ бичнэ (git-д орохгүй).
+3. Байршуулна (`<ref>` = Supabase төслийн ID):
+   ```bash
+   npx supabase login
+   npx supabase secrets set --env-file supabase/functions/.env --project-ref <ref>
+   npx supabase functions deploy qpay --no-verify-jwt --project-ref <ref>
+   ```
+   `--no-verify-jwt` нь Botxon webhook-д хэрэгтэй; invoice/check дуудлагад хэрэглэгчийн токеныг код өөрөө шалгана.
+4. Botxon дээр webhook URL: `https://<ref>.supabase.co/functions/v1/qpay/webhook`
+
+Урсгал: «QPay-ээр төлөх» → QR / банкны товч → webhook (гарын үсэг + дүн шалгана) эсвэл 5 сек тутмын polling → захиалга `paid`.
+10 минутад төлөгдөөгүй бол «Дахин шалгах» / «Шинэ QR авах»; нэхэмжлэл хүчингүй болбол шинэ QR авна. Давхар webhook ирсэн ч нэг л удаа бичигдэнэ.
+Signature тест: `node --experimental-strip-types --test supabase/functions/qpay/signature.test.ts`

@@ -7,6 +7,7 @@ import Loader from '../components/Loader'
 import EmptyState from '../components/EmptyState'
 import StatusBadge from '../components/StatusBadge'
 import ProductImage from '../components/ProductImage'
+import QPayPayment from '../components/QPayPayment'
 
 const STEPS = ['pending', 'paid', 'shipped', 'delivered']
 const STEP_LABELS = ['Захиалсан', 'Төлөгдсөн', 'Илгээсэн', 'Хүргэгдсэн']
@@ -16,7 +17,7 @@ export default function OrderDetail() {
   const [order, setOrder] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
+  function loadOrder() {
     supabase
       .from('orders')
       .select('*, order_items(id, quantity, unit_price, products(id, name, brand, image_url))')
@@ -26,7 +27,9 @@ export default function OrderDetail() {
         setOrder(data)
         setLoading(false)
       })
-  }, [id])
+  }
+
+  useEffect(loadOrder, [id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) return <Loader />
   if (!order) {
@@ -75,12 +78,7 @@ export default function OrderDetail() {
         </p>
       </div>
 
-      {order.status === 'pending' && (
-        <div className="card mt-6 p-5 text-sm">
-          <p className="font-semibold">Төлбөр хүлээгдэж байна</p>
-          <p className="mt-1 text-muted">QPay-ээр төлөх боломжийг удахгүй нэмнэ (Хамгаалалт-2).</p>
-        </div>
-      )}
+      {order.status === 'pending' && <QPayPayment orderId={order.id} onPaid={loadOrder} />}
 
       <ul className="mt-8 divide-y divide-line border-y border-line">
         {order.order_items.map((item) => (

@@ -111,8 +111,10 @@ create table public.payments (
   amount      numeric(12,2) not null,
   status      public.payment_status not null default 'pending',
   paid_at     timestamptz,
+  qr          jsonb,        -- QR, банкны deeplink-үүд (хуудас сэргээхэд дахин харуулна)
   created_at  timestamptz not null default now()
 );
+create index payments_order_idx on public.payments(order_id);
 
 
 -- ---------------------------------------------------------------------
@@ -241,6 +243,9 @@ create policy "profiles: өөрийгөө засна"
 -- зөвхөн нэр, утсаа засах эрхтэй, role баганыг засаж чадахгүй.
 revoke update on public.profiles from authenticated;
 grant  update (full_name, phone) on public.profiles to authenticated;
+-- QPay Edge Function (service_role) захиалга, төлбөрт бичнэ
+grant select, update on public.orders to service_role;
+grant select, insert, update on public.payments to service_role;
 
 -- Каталогийн хүснэгтүүд: бүгд (зочин ч) харна, зөвхөн админ өөрчилнө
 create policy "categories: бүгд харна"   on public.categories for select to anon, authenticated using (true);
