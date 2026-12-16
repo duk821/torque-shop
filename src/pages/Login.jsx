@@ -22,7 +22,9 @@ export default function Login() {
     setLoading(false)
 
     if (error) {
-      toast.error('Имэйл эсвэл нууц үг буруу байна')
+      toast.error(error.code === 'email_not_confirmed'
+        ? 'Имэйлээ баталгаажуулаагүй байна. Ирсэн линк дээр дарна уу.'
+        : 'Имэйл эсвэл нууц үг буруу байна')
       return
     }
     toast.success('Амжилттай нэвтэрлээ')
